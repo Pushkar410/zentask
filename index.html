@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mindspace AI</title>
+    <meta name="description" content="Your second brain. Powered by Gemini.">
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Premium Fonts & Icons -->
+    <link href="https://api.fontshare.com/v2/css?f[]=outfit@400,500,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Dynamic Background -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Loader -->
+    <div id="loader">
+        <div
+            style="width: 40px; height: 40px; border: 3px solid #333; border-top-color: #8b5cf6; border-radius: 50%; animation: spin 1s linear infinite;">
+        </div>
+    </div>
+
+    <!-- Failsafe: Remove loader if JS hangs -->
+    <script>
+        window.onload = function () {
+            setTimeout(() => {
+                const l = document.getElementById('loader');
+                if (l) {
+                    l.style.opacity = '0';
+                    setTimeout(() => l.remove(), 500);
+                }
+            }, 2000);
+        };
+        window.onerror = function (msg, url, line) {
+            alert("JS Error: " + msg + " at line " + line);
+        };
+    </script>
+
+    <header class="app-header">
+        <div class="header-content">
+            <h1>ZenTask Solo</h1>
+            <button id="btn-mindspace" class="btn btn-primary btn-glow" aria-label="Open Mindspace AI">
+                <span class="icon">✨</span> Mindspace
+            </button>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <!-- Left Pane: To-Do List -->
+        <section class="pane todo-pane" aria-labelledby="todo-heading">
+            <header class="pane-header">
+                <h2 id="todo-heading">Tasks</h2>
+                <button id="btn-add-task-toggle" class="btn btn-icon" aria-label="Add new task">+</button>
+            </header>
+
+            <div id="add-task-form" class="input-card hidden">
+                <input type="text" id="task-title" placeholder="Task title (required)" required>
+                <textarea id="task-notes" placeholder="Notes (optional)" rows="2"></textarea>
+                <div class="row">
+                    <input type="date" id="task-due" aria-label="Due Date">
+                    <select id="task-priority" aria-label="Priority">
+                        <option value="low">Low</option>
+                        <option value="med" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="row actions">
+                    <button id="btn-cancel-task" class="btn btn-text">Cancel</button>
+                    <button id="btn-save-task" class="btn btn-secondary">Add Task</button>
+                </div>
+            </div>
+
+            <ul id="task-list" class="item-list">
+                <!-- Tasks injected here -->
+                <li class="empty-state">No tasks yet. Stay zen.</li>
+            </ul>
+        </section>
+
+        <!-- Right Pane: Notes & Files -->
+        <section class="pane notes-pane" aria-labelledby="notes-heading">
+            <header class="pane-header">
+                <h2 id="notes-heading">Notes & Files</h2>
+                <button id="btn-add-note-toggle" class="btn btn-icon" aria-label="Add new note">+</button>
+            </header>
+
+            <div id="add-note-form" class="input-card hidden">
+                <textarea id="note-content" placeholder="Write something..." rows="4"></textarea>
+                <div class="file-upload-area">
+                    <label for="file-upload" class="file-label">
+                        <span class="icon">📎</span> Attach File (.txt, .pdf, img)
+                    </label>
+                    <input type="file" id="file-upload" accept=".txt,.pdf,image/*">
+                    <span id="file-name-display"></span>
+                </div>
+                <div class="row actions">
+                    <button id="btn-cancel-note" class="btn btn-text">Cancel</button>
+                    <button id="btn-save-note" class="btn btn-secondary">Save Note</button>
+                </div>
+            </div>
+
+            <ul id="note-list" class="item-list">
+                <!-- Notes injected here -->
+                <li class="empty-state">Capture your thoughts.</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>Everything stays in your browser. Optional: paste Gemini/GPT key in Settings to enable cloud answers. Keys
+            are kept in memory only.</p>
+    </footer>
+
+    <!-- Mindspace Modal -->
+    <dialog id="mindspace-modal" class="modal">
+        <div class="modal-content mindspace-content">
+            <header class="modal-header">
+                <h2>Mindspace — Search & Ask</h2>
+                <div class="header-actions">
+                    <button id="btn-settings" class="btn btn-icon" aria-label="Settings">⚙️</button>
+                    <button id="btn-close-mindspace" class="btn btn-icon" aria-label="Close">×</button>
+                </div>
+            </header>
+
+            <div id="chat-history" class="chat-history">
+                <div class="chat-message system">
+                    <p>Hello. I can search your tasks and notes. Connect an API key in settings for smart answers.</p>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <input type="text" id="mindspace-input"
+                    placeholder="Search your life (e.g., 'When is the bill due?')..." autocomplete="off">
+                <div class="chat-controls">
+                    <button id="btn-ask-ai" class="btn btn-primary">Ask AI</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Settings Modal -->
+    <dialog id="settings-modal" class="modal">
+        <div class="modal-content settings-content">
+            <header class="modal-header">
+                <h2>Settings</h2>
+                <button id="btn-close-settings" class="btn btn-icon">×</button>
+            </header>
+            <div class="settings-body">
+                <label for="api-provider">API Provider</label>
+                <select id="api-provider">
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI (GPT)</option>
+                </select>
+
+                <label for="api-key">API Key</label>
+                <input type="password" id="api-key" placeholder="Paste API Key here">
+
+                <p class="warning-text">⚠️ Keys are stored in memory only for this session.</p>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-save-settings" class="btn btn-primary">Save for Session</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

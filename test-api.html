@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Test Gemini API</title>
+</head>
+
+<body>
+    <h1>Testing Gemini API</h1>
+    <button onclick="testAPI()">Test API</button>
+    <pre id="result"></pre>
+
+    <script>
+        async function testAPI() {
+            const apiKey = 'AIzaSyAawupiyqX9ffvE422_vYzK-1DMEUY6pg0';
+            const result = document.getElementById('result');
+
+            result.textContent = 'Testing...\n\n';
+
+            // Test 1: List available models
+            try {
+                result.textContent += '1. Listing available models...\n';
+                const listResponse = await fetch(`https://generativelanguage.googleapis.com/v1/models?key=${apiKey}`);
+                const models = await listResponse.json();
+                result.textContent += JSON.stringify(models, null, 2) + '\n\n';
+            } catch (err) {
+                result.textContent += 'Error listing models: ' + err.message + '\n\n';
+            }
+
+            // Test 2: Try gemini-pro with v1
+            try {
+                result.textContent += '2. Testing v1/gemini-pro...\n';
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: 'Say hello in one sentence' }] }]
+                    })
+                });
+                const data = await response.json();
+                result.textContent += JSON.stringify(data, null, 2) + '\n\n';
+            } catch (err) {
+                result.textContent += 'Error: ' + err.message + '\n\n';
+            }
+        }
+    </script>
+</body>
+
+</html>
